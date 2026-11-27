@@ -1,0 +1,163 @@
+---
+title: "Bayesian Prior Sensitivity: US Environmental Spending"
+author: "Lauren Dumin"
+format:
+  revealjs: 
+    slide-number: true
+    slide-level: 2
+execute:
+  echo: false
+filters:
+  - shinylive
+---
+
+```{r}
+#| include: false
+library(haven)
+library(dplyr)
+
+# Read local SPSS file once at render time
+gss_all <- read_sav("GSS_spss/gss7224_r3a.sav")
+
+gss_env <- gss_all %>%
+  select(year, natenvir) %>%
+  mutate(y_env = case_when(
+    natenvir == 1 ~ 1,
+    natenvir %in% c(2, 3) ~ 0,
+    TRUE ~ NA_real_
+  )) %>%
+  filter(!is.na(y_env))
+
+# Full 2024 benchmark and fixed subsample (n = 50)
+data_2024 <- gss_env %>% filter(year == 2024)
+true_p <- mean(data_2024$y_env)
+
+set.seed(425)
+sub_2024 <- data_2024 %>% slice_sample(n = 50)
+k_obs <- sum(sub_2024$y_env)
+n_obs <- nrow(sub_2024)
+
+# Pre-summarize historical proportions by year (tiny table for browser)
+hist_summary <- gss_env %>%
+  filter(year < 2024) %>%
+  group_by(year) %>%
+  summarise(p_hist = mean(y_env), .groups = "drop") %>%
+  arrange(desc(year))
+
+# Serialize small summary objects into R code string for the Shinylive chunk
+app_data_code <- paste(
+  sprintf("true_p <- %s", deparse(true_p)),
+  sprintf("k_obs <- %s", deparse(k_obs)),
+  sprintf("n_obs <- %s", deparse(n_obs)),
+  paste("hist_summary <-", paste(deparse(as.data.frame(hist_summary)), collapse = "\n")),
+  sep = "\n"
+)
+```
+
+```{shinylive-r}
+#| standalone: true
+#| viewerHeight: 540
+
+library(shiny)
+library(ggplot2)
+
+# Inject pre-computed summary statistics from the render step
+`r app_data_code`
+
+ui <- fluidPage(
+  sidebarLayout(
+    sidebarPanel(
+      width = 4,
+      radioButtons(
+        "prior_mode", "Prior Specification Method:",
+        choices = c("Manual Beta(a, b)" = "manual",
+                    "Historical GSS Year" = "hist")
+      ),
+      conditionalPanel(
+        condition = "input.prior_mode == 'manual'",
+        numericInput("alpha_in", "Prior Alpha (a):", value = 2, min = 0.1, step = 0.5),
+        numericInput("beta_in", "Prior Beta (b):", value = 2, min = 0.1, step = 0.5)
+      ),
+      conditionalPanel(
+        condition = "input.prior_mode == 'hist'",
+        selectInput("hist_year", "Select Historical Year:",
+                    choices = hist_summary$year,
+                    selected = if (2022 %in% hist_summary$year) 2022 else hist_summary$year[1]),
+        sliderInput("prior_strength", "Prior Effective Sample Size (a + b):",
+                    min = 2, max = 100, value = 20, step = 2)
+      )
+    ),
+    mainPanel(
+      width = 8,
+      plotOutput("betaPlot", height = "380px"),
+      htmlOutput("summaryText")
+    )
+  )
+)
+
+server <- function(input, output, session) {
+  prior_params <- reactive({
+    if (input$prior_mode == "manual") {
+      req(input$alpha_in, input$beta_in)
+      c(a = input$alpha_in, b = input$beta_in)
+    } else {
+      req(input$hist_year, input$prior_strength)
+      p_hist <- hist_summary$p_hist[hist_summary$year == as.numeric(input$hist_year)]
+      M <- input$prior_strength
+      c(a = M * p_hist, b = M * (1 - p_hist))
+    }
+  })
+
+  output$betaPlot <- renderPlot({
+    p0 <- prior_params()
+    a0 <- p0["a"]
+    b0 <- p0["b"]
+
+    a_post <- a0 + k_obs
+    b_post <- b0 + (n_obs - k_obs)
+
+    theta <- seq(0.001, 0.999, length.out = 500)
+    grid <- rbind(
+      data.frame(theta = theta, Distribution = "Prior", Density = dbeta(theta, a0, b0)),
+      data.frame(theta = theta, Distribution = "Posterior", Density = dbeta(theta, a_post, b_post))
+    )
+
+    ggplot(grid, aes(x = theta, y = Density, color = Distribution, fill = Distribution)) +
+      geom_line(linewidth = 1.2) +
+      geom_area(alpha = 0.2, position = "identity") +
+      geom_vline(xintercept = true_p, linetype = "dashed", color = "black", linewidth = 0.9) +
+      annotate("text", x = true_p, y = Inf, label = sprintf("Full 2024 Truth (%.3f)", true_p),
+               vjust = 2, hjust = -0.1, size = 4, fontface = "bold") +
+      scale_color_manual(values = c("Prior" = "#6c757d", "Posterior" = "#0d6efd")) +
+      scale_fill_manual(values = c("Prior" = "#6c757d", "Posterior" = "#0d6efd")) +
+      labs(
+        title = sprintf("Beta(%.1f, %.1f) Prior vs. Beta(%.1f, %.1f) Posterior (n = %d subsample)",
+                        a0, b0, a_post, b_post, n_obs),
+        x = "Proportion Supporting Increased Environmental Spending (θ)",
+        y = "Density"
+      ) +
+      theme_minimal(base_size = 14) +
+      theme(legend.position = "top")
+  })
+
+  output$summaryText <- renderUI({
+    p0 <- prior_params()
+    a_post <- p0["a"] + k_obs
+    b_post <- p0["b"] + (n_obs - k_obs)
+
+    post_mean <- a_post / (a_post + b_post)
+    ci <- qbeta(c(0.025, 0.975), a_post, b_post)
+
+    HTML(sprintf(
+      "<div style='background-color: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid #0d6efd; font-size: 16px;'>
+        <strong>Posterior Mean:</strong> %.3f &nbsp;|&nbsp; 
+        <strong>95%% Credible Interval:</strong> [%.3f, %.3f] &nbsp;|&nbsp; 
+        <strong>Full 2024 Proportion:</strong> %.3f
+      </div>",
+      post_mean, ci[1], ci[2], true_p
+    ))
+  })
+}
+
+shinyApp(ui = ui, server = server)
+```
