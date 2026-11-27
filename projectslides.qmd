@@ -59,9 +59,7 @@ app_data_code <- paste(
 #| viewerHeight: 540
 
 library(shiny)
-library(ggplot2)
 
-# Inject pre-computed summary statistics from the render step
 `r app_data_code`
 
 ui <- fluidPage(
@@ -117,27 +115,34 @@ server <- function(input, output, session) {
     b_post <- b0 + (n_obs - k_obs)
 
     theta <- seq(0.001, 0.999, length.out = 500)
-    grid <- rbind(
-      data.frame(theta = theta, Distribution = "Prior", Density = dbeta(theta, a0, b0)),
-      data.frame(theta = theta, Distribution = "Posterior", Density = dbeta(theta, a_post, b_post))
-    )
+    d_prior <- dbeta(theta, a0, b0)
+    d_post  <- dbeta(theta, a_post, b_post)
+    y_max   <- max(c(d_prior, d_post), na.rm = TRUE) * 1.15
 
-    ggplot(grid, aes(x = theta, y = Density, color = Distribution, fill = Distribution)) +
-      geom_line(linewidth = 1.2) +
-      geom_area(alpha = 0.2, position = "identity") +
-      geom_vline(xintercept = true_p, linetype = "dashed", color = "black", linewidth = 0.9) +
-      annotate("text", x = true_p, y = Inf, label = sprintf("Full 2024 Truth (%.3f)", true_p),
-               vjust = 2, hjust = -0.1, size = 4, fontface = "bold") +
-      scale_color_manual(values = c("Prior" = "#6c757d", "Posterior" = "#0d6efd")) +
-      scale_fill_manual(values = c("Prior" = "#6c757d", "Posterior" = "#0d6efd")) +
-      labs(
-        title = sprintf("Beta(%.1f, %.1f) Prior vs. Beta(%.1f, %.1f) Posterior (n = %d subsample)",
+    par(mar = c(4.5, 4.5, 3.5, 1.5))
+    plot(theta, d_post, type = "n", ylim = c(0, y_max),
+         main = sprintf("Beta(%.1f, %.1f) Prior vs. Beta(%.1f, %.1f) Posterior (n = %d)",
                         a0, b0, a_post, b_post, n_obs),
-        x = "Proportion Supporting Increased Environmental Spending (θ)",
-        y = "Density"
-      ) +
-      theme_minimal(base_size = 14) +
-      theme(legend.position = "top")
+         xlab = "Proportion Supporting Increased Environmental Spending (θ)",
+         ylab = "Density", cex.lab = 1.1, cex.main = 1.15)
+    grid(col = "#e9ecef", lty = "solid")
+
+    polygon(c(theta, rev(theta)), c(d_prior, rep(0, length(theta))),
+            col = adjustcolor("#6c757d", alpha.f = 0.25), border = NA)
+    lines(theta, d_prior, col = "#6c757d", lwd = 2.5)
+
+    polygon(c(theta, rev(theta)), c(d_post, rep(0, length(theta))),
+            col = adjustcolor("#0d6efd", alpha.f = 0.25), border = NA)
+    lines(theta, d_post, col = "#0d6efd", lwd = 2.5)
+
+    abline(v = true_p, lty = 2, lwd = 2, col = "black")
+    text(true_p, y_max * 0.94, labels = sprintf("Full 2024 Truth (%.3f)", true_p),
+         pos = if (true_p > 0.7) 2 else 4, font = 2)
+
+    legend("topright",
+           legend = c("Prior", "Posterior"),
+           col = c("#6c757d", "#0d6efd"),
+           lwd = 2.5, bty = "n", cex = 1.05)
   })
 
   output$summaryText <- renderUI({
