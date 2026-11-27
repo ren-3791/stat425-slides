@@ -215,141 +215,300 @@ Lauren Dumin
 </div>
 
 </section>
-<section class="slide level2">
-
+<section id="background-research-question" class="slide level2">
+<h2>Background &amp; Research Question</h2>
+<ul>
+<li><strong>Goal:</strong> Evaluate how prior choices affect posterior inference for US environmental spending support.</li>
+<li><strong>Data:</strong> General Social Survey (GSS) <code>natenvir</code> item across historical waves vs.&nbsp;a 2024 random subsample.</li>
+<li><strong>Model:</strong> Conjugate Beta-Binomial updating.</li>
+</ul>
+</section>
+<section id="methodology-beta-binomial-conjugacy" class="slide level2">
+<h2>Methodology: Beta-Binomial Conjugacy</h2>
+<p>With prior <span class="math inline">\(\theta \sim \text{Beta}(a_0, b_0)\)</span> and <span class="math inline">\(k\)</span> successes in <span class="math inline">\(n\)</span> trials:</p>
+<p><span class="math display">\[\theta \mid y \sim \text{Beta}(a_0 + k,\; b_0 + n - k)\]</span></p>
+<ul>
+<li><strong>Manual mode:</strong> Directly set shape parameters <span class="math inline">\((a_0, b_0)\)</span>.</li>
+<li><strong>Historical mode:</strong> Center prior on a past GSS wave with effective sample size <span class="math inline">\(M = a_0 + b_0\)</span>.</li>
+</ul>
+</section>
+<section id="interactive-prior-sensitivity-explorer" class="slide level2">
+<h2>Interactive Prior Sensitivity Explorer</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-engine="r"><pre class="sourceCode numberSource shinylive-r number-lines code-with-copy"><code class="sourceCode"><span id="cb1-1"><a href="" aria-label="1"></a>#| '!! shinylive warning !!': |</span>
 <span id="cb1-2"><a href="" aria-label="2"></a>#|   shinylive does not work in self-contained HTML documents.</span>
 <span id="cb1-3"><a href="" aria-label="3"></a>#|   Please set `embed-resources: false` in your metadata.</span>
 <span id="cb1-4"><a href="" aria-label="4"></a>#| standalone: true</span>
-<span id="cb1-5"><a href="" aria-label="5"></a>#| viewerHeight: 540</span>
+<span id="cb1-5"><a href="" aria-label="5"></a>#| viewerHeight: 560</span>
 <span id="cb1-6"><a href="" aria-label="6"></a></span>
 <span id="cb1-7"><a href="" aria-label="7"></a>library(shiny)</span>
 <span id="cb1-8"><a href="" aria-label="8"></a></span>
 <span id="cb1-9"><a href="" aria-label="9"></a>true_p &lt;- 0.660377358490566</span>
-<span id="cb1-10"><a href="" aria-label="10"></a>k_obs &lt;- 35</span>
-<span id="cb1-11"><a href="" aria-label="11"></a>n_obs &lt;- 50L</span>
-<span id="cb1-12"><a href="" aria-label="12"></a>hist_summary &lt;- structure(list(year = structure(c(2022, 2021, 2018, 2016, 2014, </span>
-<span id="cb1-13"><a href="" aria-label="13"></a>2012, 2010, 2008, 2006, 2004, 2002, 2000, 1998, 1996, 1994, 1993, </span>
-<span id="cb1-14"><a href="" aria-label="14"></a>1991, 1990, 1989, 1988, 1987, 1986, 1985, 1984, 1983, 1982, 1980, </span>
-<span id="cb1-15"><a href="" aria-label="15"></a>1978, 1977, 1976, 1975, 1974, 1973), label = "GSS year for this respondent", format.spss = "F4.0", display_width = 6L, labels = c(iap = -100, </span>
-<span id="cb1-16"><a href="" aria-label="16"></a>"no answer" = -99, "don't know" = -98, "skipped on web" = -97, </span>
-<span id="cb1-17"><a href="" aria-label="17"></a>"see codebook" = -96, uncodeable = -95, "not imputable" = -94, </span>
-<span id="cb1-18"><a href="" aria-label="18"></a>refused = -90, "not available in this release" = -80, "not available in this year" = -70, </span>
-<span id="cb1-19"><a href="" aria-label="19"></a>"I don't have a job" = -60, "dk, na, iap" = -40), class = c("haven_labelled", </span>
-<span id="cb1-20"><a href="" aria-label="20"></a>"vctrs_vctr", "double")), p_hist = c(0.690639269406393, 0.695300656897423, </span>
-<span id="cb1-21"><a href="" aria-label="21"></a>0.682800345721694, 0.626695217701642, 0.587620578778134, 0.575695159629248, </span>
-<span id="cb1-22"><a href="" aria-label="22"></a>0.570696721311475, 0.675204918032787, 0.686030428769018, 0.632892804698972, </span>
-<span id="cb1-23"><a href="" aria-label="23"></a>0.599848714069592, 0.633210332103321, 0.626707132018209, 0.606236403190718, </span>
-<span id="cb1-24"><a href="" aria-label="24"></a>0.608247422680412, 0.587071240105541, 0.701923076923077, 0.750788643533123, </span>
-<span id="cb1-25"><a href="" aria-label="25"></a>0.749658002735978, 0.677372262773722, 0.694200351493849, 0.631964809384164, </span>
-<span id="cb1-26"><a href="" aria-label="26"></a>0.587168758716876, 0.613733905579399, 0.578982597054887, 0.556581986143188, </span>
-<span id="cb1-27"><a href="" aria-label="27"></a>0.507959479015918, 0.55317679558011, 0.512022630834512, 0.574035087719298, </span>
-<span id="cb1-28"><a href="" aria-label="28"></a>0.568669527896996, 0.632075471698113, 0.64755838641189)), row.names = c(NA, </span>
-<span id="cb1-29"><a href="" aria-label="29"></a>-33L), class = "data.frame")</span>
-<span id="cb1-30"><a href="" aria-label="30"></a></span>
-<span id="cb1-31"><a href="" aria-label="31"></a>ui &lt;- fluidPage(</span>
-<span id="cb1-32"><a href="" aria-label="32"></a>  sidebarLayout(</span>
-<span id="cb1-33"><a href="" aria-label="33"></a>    sidebarPanel(</span>
-<span id="cb1-34"><a href="" aria-label="34"></a>      width = 4,</span>
-<span id="cb1-35"><a href="" aria-label="35"></a>      radioButtons(</span>
-<span id="cb1-36"><a href="" aria-label="36"></a>        "prior_mode", "Prior Specification Method:",</span>
-<span id="cb1-37"><a href="" aria-label="37"></a>        choices = c("Manual Beta(a, b)" = "manual",</span>
-<span id="cb1-38"><a href="" aria-label="38"></a>                    "Historical GSS Year" = "hist")</span>
-<span id="cb1-39"><a href="" aria-label="39"></a>      ),</span>
-<span id="cb1-40"><a href="" aria-label="40"></a>      conditionalPanel(</span>
-<span id="cb1-41"><a href="" aria-label="41"></a>        condition = "input.prior_mode == 'manual'",</span>
-<span id="cb1-42"><a href="" aria-label="42"></a>        numericInput("alpha_in", "Prior Alpha (a):", value = 2, min = 0.1, step = 0.5),</span>
-<span id="cb1-43"><a href="" aria-label="43"></a>        numericInput("beta_in", "Prior Beta (b):", value = 2, min = 0.1, step = 0.5)</span>
-<span id="cb1-44"><a href="" aria-label="44"></a>      ),</span>
-<span id="cb1-45"><a href="" aria-label="45"></a>      conditionalPanel(</span>
-<span id="cb1-46"><a href="" aria-label="46"></a>        condition = "input.prior_mode == 'hist'",</span>
-<span id="cb1-47"><a href="" aria-label="47"></a>        selectInput("hist_year", "Select Historical Year:",</span>
-<span id="cb1-48"><a href="" aria-label="48"></a>                    choices = hist_summary$year,</span>
-<span id="cb1-49"><a href="" aria-label="49"></a>                    selected = if (2022 %in% hist_summary$year) 2022 else hist_summary$year[1]),</span>
-<span id="cb1-50"><a href="" aria-label="50"></a>        sliderInput("prior_strength", "Prior Effective Sample Size (a + b):",</span>
-<span id="cb1-51"><a href="" aria-label="51"></a>                    min = 2, max = 100, value = 20, step = 2)</span>
-<span id="cb1-52"><a href="" aria-label="52"></a>      )</span>
-<span id="cb1-53"><a href="" aria-label="53"></a>    ),</span>
-<span id="cb1-54"><a href="" aria-label="54"></a>    mainPanel(</span>
-<span id="cb1-55"><a href="" aria-label="55"></a>      width = 8,</span>
-<span id="cb1-56"><a href="" aria-label="56"></a>      plotOutput("betaPlot", height = "380px"),</span>
-<span id="cb1-57"><a href="" aria-label="57"></a>      htmlOutput("summaryText")</span>
-<span id="cb1-58"><a href="" aria-label="58"></a>    )</span>
-<span id="cb1-59"><a href="" aria-label="59"></a>  )</span>
-<span id="cb1-60"><a href="" aria-label="60"></a>)</span>
-<span id="cb1-61"><a href="" aria-label="61"></a></span>
-<span id="cb1-62"><a href="" aria-label="62"></a>server &lt;- function(input, output, session) {</span>
-<span id="cb1-63"><a href="" aria-label="63"></a>  prior_params &lt;- reactive({</span>
-<span id="cb1-64"><a href="" aria-label="64"></a>    if (input$prior_mode == "manual") {</span>
-<span id="cb1-65"><a href="" aria-label="65"></a>      req(input$alpha_in, input$beta_in)</span>
-<span id="cb1-66"><a href="" aria-label="66"></a>      c(a = input$alpha_in, b = input$beta_in)</span>
-<span id="cb1-67"><a href="" aria-label="67"></a>    } else {</span>
-<span id="cb1-68"><a href="" aria-label="68"></a>      req(input$hist_year, input$prior_strength)</span>
-<span id="cb1-69"><a href="" aria-label="69"></a>      p_hist &lt;- hist_summary$p_hist[hist_summary$year == as.numeric(input$hist_year)]</span>
-<span id="cb1-70"><a href="" aria-label="70"></a>      M &lt;- input$prior_strength</span>
-<span id="cb1-71"><a href="" aria-label="71"></a>      c(a = M * p_hist, b = M * (1 - p_hist))</span>
-<span id="cb1-72"><a href="" aria-label="72"></a>    }</span>
-<span id="cb1-73"><a href="" aria-label="73"></a>  })</span>
-<span id="cb1-74"><a href="" aria-label="74"></a></span>
-<span id="cb1-75"><a href="" aria-label="75"></a>  output$betaPlot &lt;- renderPlot({</span>
-<span id="cb1-76"><a href="" aria-label="76"></a>    p0 &lt;- prior_params()</span>
-<span id="cb1-77"><a href="" aria-label="77"></a>    a0 &lt;- p0["a"]</span>
-<span id="cb1-78"><a href="" aria-label="78"></a>    b0 &lt;- p0["b"]</span>
-<span id="cb1-79"><a href="" aria-label="79"></a></span>
-<span id="cb1-80"><a href="" aria-label="80"></a>    a_post &lt;- a0 + k_obs</span>
-<span id="cb1-81"><a href="" aria-label="81"></a>    b_post &lt;- b0 + (n_obs - k_obs)</span>
-<span id="cb1-82"><a href="" aria-label="82"></a></span>
-<span id="cb1-83"><a href="" aria-label="83"></a>    theta &lt;- seq(0.001, 0.999, length.out = 500)</span>
-<span id="cb1-84"><a href="" aria-label="84"></a>    d_prior &lt;- dbeta(theta, a0, b0)</span>
-<span id="cb1-85"><a href="" aria-label="85"></a>    d_post  &lt;- dbeta(theta, a_post, b_post)</span>
-<span id="cb1-86"><a href="" aria-label="86"></a>    y_max   &lt;- max(c(d_prior, d_post), na.rm = TRUE) * 1.15</span>
-<span id="cb1-87"><a href="" aria-label="87"></a></span>
-<span id="cb1-88"><a href="" aria-label="88"></a>    par(mar = c(4.5, 4.5, 3.5, 1.5))</span>
-<span id="cb1-89"><a href="" aria-label="89"></a>    plot(theta, d_post, type = "n", ylim = c(0, y_max),</span>
-<span id="cb1-90"><a href="" aria-label="90"></a>         main = sprintf("Beta(%.1f, %.1f) Prior vs. Beta(%.1f, %.1f) Posterior (n = %d)",</span>
-<span id="cb1-91"><a href="" aria-label="91"></a>                        a0, b0, a_post, b_post, n_obs),</span>
-<span id="cb1-92"><a href="" aria-label="92"></a>         xlab = "Proportion Supporting Increased Environmental Spending (θ)",</span>
-<span id="cb1-93"><a href="" aria-label="93"></a>         ylab = "Density", cex.lab = 1.1, cex.main = 1.15)</span>
-<span id="cb1-94"><a href="" aria-label="94"></a>    grid(col = "#e9ecef", lty = "solid")</span>
-<span id="cb1-95"><a href="" aria-label="95"></a></span>
-<span id="cb1-96"><a href="" aria-label="96"></a>    polygon(c(theta, rev(theta)), c(d_prior, rep(0, length(theta))),</span>
-<span id="cb1-97"><a href="" aria-label="97"></a>            col = adjustcolor("#6c757d", alpha.f = 0.25), border = NA)</span>
-<span id="cb1-98"><a href="" aria-label="98"></a>    lines(theta, d_prior, col = "#6c757d", lwd = 2.5)</span>
-<span id="cb1-99"><a href="" aria-label="99"></a></span>
-<span id="cb1-100"><a href="" aria-label="100"></a>    polygon(c(theta, rev(theta)), c(d_post, rep(0, length(theta))),</span>
-<span id="cb1-101"><a href="" aria-label="101"></a>            col = adjustcolor("#0d6efd", alpha.f = 0.25), border = NA)</span>
-<span id="cb1-102"><a href="" aria-label="102"></a>    lines(theta, d_post, col = "#0d6efd", lwd = 2.5)</span>
-<span id="cb1-103"><a href="" aria-label="103"></a></span>
-<span id="cb1-104"><a href="" aria-label="104"></a>    abline(v = true_p, lty = 2, lwd = 2, col = "black")</span>
-<span id="cb1-105"><a href="" aria-label="105"></a>    text(true_p, y_max * 0.94, labels = sprintf("Full 2024 Truth (%.3f)", true_p),</span>
-<span id="cb1-106"><a href="" aria-label="106"></a>         pos = if (true_p &gt; 0.7) 2 else 4, font = 2)</span>
-<span id="cb1-107"><a href="" aria-label="107"></a></span>
-<span id="cb1-108"><a href="" aria-label="108"></a>    legend("topright",</span>
-<span id="cb1-109"><a href="" aria-label="109"></a>           legend = c("Prior", "Posterior"),</span>
-<span id="cb1-110"><a href="" aria-label="110"></a>           col = c("#6c757d", "#0d6efd"),</span>
-<span id="cb1-111"><a href="" aria-label="111"></a>           lwd = 2.5, bty = "n", cex = 1.05)</span>
-<span id="cb1-112"><a href="" aria-label="112"></a>  })</span>
-<span id="cb1-113"><a href="" aria-label="113"></a></span>
-<span id="cb1-114"><a href="" aria-label="114"></a>  output$summaryText &lt;- renderUI({</span>
-<span id="cb1-115"><a href="" aria-label="115"></a>    p0 &lt;- prior_params()</span>
-<span id="cb1-116"><a href="" aria-label="116"></a>    a_post &lt;- p0["a"] + k_obs</span>
-<span id="cb1-117"><a href="" aria-label="117"></a>    b_post &lt;- p0["b"] + (n_obs - k_obs)</span>
-<span id="cb1-118"><a href="" aria-label="118"></a></span>
-<span id="cb1-119"><a href="" aria-label="119"></a>    post_mean &lt;- a_post / (a_post + b_post)</span>
-<span id="cb1-120"><a href="" aria-label="120"></a>    ci &lt;- qbeta(c(0.025, 0.975), a_post, b_post)</span>
-<span id="cb1-121"><a href="" aria-label="121"></a></span>
-<span id="cb1-122"><a href="" aria-label="122"></a>    HTML(sprintf(</span>
-<span id="cb1-123"><a href="" aria-label="123"></a>      "&lt;div style='background-color: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid #0d6efd; font-size: 16px;'&gt;</span>
-<span id="cb1-124"><a href="" aria-label="124"></a>        &lt;strong&gt;Posterior Mean:&lt;/strong&gt; %.3f &amp;nbsp;|&amp;nbsp; </span>
-<span id="cb1-125"><a href="" aria-label="125"></a>        &lt;strong&gt;95%% Credible Interval:&lt;/strong&gt; [%.3f, %.3f] &amp;nbsp;|&amp;nbsp; </span>
-<span id="cb1-126"><a href="" aria-label="126"></a>        &lt;strong&gt;Full 2024 Proportion:&lt;/strong&gt; %.3f</span>
-<span id="cb1-127"><a href="" aria-label="127"></a>      &lt;/div&gt;",</span>
-<span id="cb1-128"><a href="" aria-label="128"></a>      post_mean, ci[1], ci[2], true_p</span>
-<span id="cb1-129"><a href="" aria-label="129"></a>    ))</span>
-<span id="cb1-130"><a href="" aria-label="130"></a>  })</span>
-<span id="cb1-131"><a href="" aria-label="131"></a>}</span>
-<span id="cb1-132"><a href="" aria-label="132"></a></span>
-<span id="cb1-133"><a href="" aria-label="133"></a>shinyApp(ui = ui, server = server)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-10"><a href="" aria-label="10"></a>y_2024 &lt;- c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-11"><a href="" aria-label="11"></a>0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-12"><a href="" aria-label="12"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-13"><a href="" aria-label="13"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 0L, 1L, </span>
+<span id="cb1-14"><a href="" aria-label="14"></a>0L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-15"><a href="" aria-label="15"></a>1L, 0L, 0L, 0L, 1L, 0L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-16"><a href="" aria-label="16"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-17"><a href="" aria-label="17"></a>1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-18"><a href="" aria-label="18"></a>1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-19"><a href="" aria-label="19"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-20"><a href="" aria-label="20"></a>1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, </span>
+<span id="cb1-21"><a href="" aria-label="21"></a>1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 0L, </span>
+<span id="cb1-22"><a href="" aria-label="22"></a>1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-23"><a href="" aria-label="23"></a>1L, 0L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-24"><a href="" aria-label="24"></a>0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-25"><a href="" aria-label="25"></a>1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-26"><a href="" aria-label="26"></a>1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, </span>
+<span id="cb1-27"><a href="" aria-label="27"></a>0L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-28"><a href="" aria-label="28"></a>1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-29"><a href="" aria-label="29"></a>1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-30"><a href="" aria-label="30"></a>1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-31"><a href="" aria-label="31"></a>1L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-32"><a href="" aria-label="32"></a>1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-33"><a href="" aria-label="33"></a>1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-34"><a href="" aria-label="34"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-35"><a href="" aria-label="35"></a>1L, 0L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, </span>
+<span id="cb1-36"><a href="" aria-label="36"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-37"><a href="" aria-label="37"></a>1L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-38"><a href="" aria-label="38"></a>0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-39"><a href="" aria-label="39"></a>1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, </span>
+<span id="cb1-40"><a href="" aria-label="40"></a>1L, 1L, 1L, 0L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, </span>
+<span id="cb1-41"><a href="" aria-label="41"></a>1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-42"><a href="" aria-label="42"></a>0L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-43"><a href="" aria-label="43"></a>1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-44"><a href="" aria-label="44"></a>1L, 1L, 1L, 0L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-45"><a href="" aria-label="45"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, </span>
+<span id="cb1-46"><a href="" aria-label="46"></a>1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-47"><a href="" aria-label="47"></a>1L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-48"><a href="" aria-label="48"></a>1L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 0L, 1L, 0L, </span>
+<span id="cb1-49"><a href="" aria-label="49"></a>1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-50"><a href="" aria-label="50"></a>1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-51"><a href="" aria-label="51"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-52"><a href="" aria-label="52"></a>0L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-53"><a href="" aria-label="53"></a>1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-54"><a href="" aria-label="54"></a>1L, 0L, 0L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 0L, 0L, 0L, 0L, </span>
+<span id="cb1-55"><a href="" aria-label="55"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-56"><a href="" aria-label="56"></a>0L, 1L, 1L, 1L, 0L, 1L, 0L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-57"><a href="" aria-label="57"></a>1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-58"><a href="" aria-label="58"></a>1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-59"><a href="" aria-label="59"></a>1L, 0L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-60"><a href="" aria-label="60"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-61"><a href="" aria-label="61"></a>1L, 0L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-62"><a href="" aria-label="62"></a>0L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 1L, </span>
+<span id="cb1-63"><a href="" aria-label="63"></a>0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-64"><a href="" aria-label="64"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, </span>
+<span id="cb1-65"><a href="" aria-label="65"></a>1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-66"><a href="" aria-label="66"></a>1L, 1L, 1L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-67"><a href="" aria-label="67"></a>0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-68"><a href="" aria-label="68"></a>0L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-69"><a href="" aria-label="69"></a>1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-70"><a href="" aria-label="70"></a>1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, </span>
+<span id="cb1-71"><a href="" aria-label="71"></a>1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, 0L, 0L, 0L, </span>
+<span id="cb1-72"><a href="" aria-label="72"></a>1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-73"><a href="" aria-label="73"></a>1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-74"><a href="" aria-label="74"></a>0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-75"><a href="" aria-label="75"></a>1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, </span>
+<span id="cb1-76"><a href="" aria-label="76"></a>0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-77"><a href="" aria-label="77"></a>1L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-78"><a href="" aria-label="78"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, </span>
+<span id="cb1-79"><a href="" aria-label="79"></a>1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, </span>
+<span id="cb1-80"><a href="" aria-label="80"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 0L, 0L, </span>
+<span id="cb1-81"><a href="" aria-label="81"></a>1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-82"><a href="" aria-label="82"></a>1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 0L, 0L, 0L, </span>
+<span id="cb1-83"><a href="" aria-label="83"></a>0L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 0L, </span>
+<span id="cb1-84"><a href="" aria-label="84"></a>1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-85"><a href="" aria-label="85"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, </span>
+<span id="cb1-86"><a href="" aria-label="86"></a>0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-87"><a href="" aria-label="87"></a>0L, 1L, 0L, 0L, 1L, 0L, 1L, 0L, 1L, 0L, 0L, 0L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-88"><a href="" aria-label="88"></a>0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, </span>
+<span id="cb1-89"><a href="" aria-label="89"></a>1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-90"><a href="" aria-label="90"></a>1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-91"><a href="" aria-label="91"></a>0L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-92"><a href="" aria-label="92"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-93"><a href="" aria-label="93"></a>1L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, </span>
+<span id="cb1-94"><a href="" aria-label="94"></a>1L, 0L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, </span>
+<span id="cb1-95"><a href="" aria-label="95"></a>0L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, </span>
+<span id="cb1-96"><a href="" aria-label="96"></a>1L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 1L, </span>
+<span id="cb1-97"><a href="" aria-label="97"></a>1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 0L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, </span>
+<span id="cb1-98"><a href="" aria-label="98"></a>1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 0L, 0L, 1L, </span>
+<span id="cb1-99"><a href="" aria-label="99"></a>1L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, </span>
+<span id="cb1-100"><a href="" aria-label="100"></a>1L, 0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-101"><a href="" aria-label="101"></a>1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-102"><a href="" aria-label="102"></a>1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 0L, </span>
+<span id="cb1-103"><a href="" aria-label="103"></a>1L, 0L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, </span>
+<span id="cb1-104"><a href="" aria-label="104"></a>0L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-105"><a href="" aria-label="105"></a>0L, 1L, 1L, 0L, 0L, 0L, 0L, 0L, 0L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, </span>
+<span id="cb1-106"><a href="" aria-label="106"></a>0L, 0L, 0L, 1L, 0L, 0L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 1L, 1L, 0L, </span>
+<span id="cb1-107"><a href="" aria-label="107"></a>1L, 0L, 0L, 0L, 0L, 0L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 0L, 1L, </span>
+<span id="cb1-108"><a href="" aria-label="108"></a>1L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 0L, 1L, 1L, 0L, 1L, 0L, </span>
+<span id="cb1-109"><a href="" aria-label="109"></a>1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 0L, 1L, 0L, 0L, 0L, </span>
+<span id="cb1-110"><a href="" aria-label="110"></a>1L, 1L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 1L, 1L, 0L, </span>
+<span id="cb1-111"><a href="" aria-label="111"></a>0L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, </span>
+<span id="cb1-112"><a href="" aria-label="112"></a>0L, 0L, 0L, 0L, 0L, 1L, 1L, 0L, 1L, 1L, 1L, 0L)</span>
+<span id="cb1-113"><a href="" aria-label="113"></a>hist_summary &lt;- structure(list(year = structure(c(2022, 2021, 2018, 2016, 2014, </span>
+<span id="cb1-114"><a href="" aria-label="114"></a>2012, 2010, 2008, 2006, 2004, 2002, 2000, 1998, 1996, 1994, 1993, </span>
+<span id="cb1-115"><a href="" aria-label="115"></a>1991, 1990, 1989, 1988, 1987, 1986, 1985, 1984, 1983, 1982, 1980, </span>
+<span id="cb1-116"><a href="" aria-label="116"></a>1978, 1977, 1976, 1975, 1974, 1973), label = "GSS year for this respondent", format.spss = "F4.0", display_width = 6L, labels = c(iap = -100, </span>
+<span id="cb1-117"><a href="" aria-label="117"></a>"no answer" = -99, "don't know" = -98, "skipped on web" = -97, </span>
+<span id="cb1-118"><a href="" aria-label="118"></a>"see codebook" = -96, uncodeable = -95, "not imputable" = -94, </span>
+<span id="cb1-119"><a href="" aria-label="119"></a>refused = -90, "not available in this release" = -80, "not available in this year" = -70, </span>
+<span id="cb1-120"><a href="" aria-label="120"></a>"I don't have a job" = -60, "dk, na, iap" = -40), class = c("haven_labelled", </span>
+<span id="cb1-121"><a href="" aria-label="121"></a>"vctrs_vctr", "double")), p_hist = c(0.690639269406393, 0.695300656897423, </span>
+<span id="cb1-122"><a href="" aria-label="122"></a>0.682800345721694, 0.626695217701642, 0.587620578778134, 0.575695159629248, </span>
+<span id="cb1-123"><a href="" aria-label="123"></a>0.570696721311475, 0.675204918032787, 0.686030428769018, 0.632892804698972, </span>
+<span id="cb1-124"><a href="" aria-label="124"></a>0.599848714069592, 0.633210332103321, 0.626707132018209, 0.606236403190718, </span>
+<span id="cb1-125"><a href="" aria-label="125"></a>0.608247422680412, 0.587071240105541, 0.701923076923077, 0.750788643533123, </span>
+<span id="cb1-126"><a href="" aria-label="126"></a>0.749658002735978, 0.677372262773722, 0.694200351493849, 0.631964809384164, </span>
+<span id="cb1-127"><a href="" aria-label="127"></a>0.587168758716876, 0.613733905579399, 0.578982597054887, 0.556581986143188, </span>
+<span id="cb1-128"><a href="" aria-label="128"></a>0.507959479015918, 0.55317679558011, 0.512022630834512, 0.574035087719298, </span>
+<span id="cb1-129"><a href="" aria-label="129"></a>0.568669527896996, 0.632075471698113, 0.64755838641189)), row.names = c(NA, </span>
+<span id="cb1-130"><a href="" aria-label="130"></a>-33L), class = "data.frame")</span>
+<span id="cb1-131"><a href="" aria-label="131"></a></span>
+<span id="cb1-132"><a href="" aria-label="132"></a>ui &lt;- fluidPage(</span>
+<span id="cb1-133"><a href="" aria-label="133"></a>  sidebarLayout(</span>
+<span id="cb1-134"><a href="" aria-label="134"></a>    sidebarPanel(</span>
+<span id="cb1-135"><a href="" aria-label="135"></a>      width = 4,</span>
+<span id="cb1-136"><a href="" aria-label="136"></a>      radioButtons(</span>
+<span id="cb1-137"><a href="" aria-label="137"></a>        "prior_mode", "Prior Specification Method:",</span>
+<span id="cb1-138"><a href="" aria-label="138"></a>        choices = c("Manual Beta(a, b)" = "manual",</span>
+<span id="cb1-139"><a href="" aria-label="139"></a>                    "Historical GSS Year" = "hist")</span>
+<span id="cb1-140"><a href="" aria-label="140"></a>      ),</span>
+<span id="cb1-141"><a href="" aria-label="141"></a>      conditionalPanel(</span>
+<span id="cb1-142"><a href="" aria-label="142"></a>        condition = "input.prior_mode == 'manual'",</span>
+<span id="cb1-143"><a href="" aria-label="143"></a>        numericInput("alpha_in", "Prior Alpha (a):", value = 2, min = 0.01, step = 0.5),</span>
+<span id="cb1-144"><a href="" aria-label="144"></a>        numericInput("beta_in", "Prior Beta (b):", value = 2, min = 0.01, step = 0.5)</span>
+<span id="cb1-145"><a href="" aria-label="145"></a>      ),</span>
+<span id="cb1-146"><a href="" aria-label="146"></a>      conditionalPanel(</span>
+<span id="cb1-147"><a href="" aria-label="147"></a>        condition = "input.prior_mode == 'hist'",</span>
+<span id="cb1-148"><a href="" aria-label="148"></a>        selectInput("hist_year", "Select Historical Year:",</span>
+<span id="cb1-149"><a href="" aria-label="149"></a>                    choices = hist_summary$year,</span>
+<span id="cb1-150"><a href="" aria-label="150"></a>                    selected = if (2022 %in% hist_summary$year) 2022 else hist_summary$year[1]),</span>
+<span id="cb1-151"><a href="" aria-label="151"></a>        sliderInput("prior_strength", "Prior Effective Sample Size (a + b):",</span>
+<span id="cb1-152"><a href="" aria-label="152"></a>                    min = 2, max = 100, value = 20, step = 2)</span>
+<span id="cb1-153"><a href="" aria-label="153"></a>      ),</span>
+<span id="cb1-154"><a href="" aria-label="154"></a>      hr(),</span>
+<span id="cb1-155"><a href="" aria-label="155"></a>      sliderInput("n_sample", "2024 Random Sample Size (n):",</span>
+<span id="cb1-156"><a href="" aria-label="156"></a>                  min = 10, max = min(500, length(y_2024)), value = 50, step = 10),</span>
+<span id="cb1-157"><a href="" aria-label="157"></a>      actionButton("redraw_btn", "Redraw Random Sample",</span>
+<span id="cb1-158"><a href="" aria-label="158"></a>                   class = "btn-primary btn-sm", style = "width: 100%;")</span>
+<span id="cb1-159"><a href="" aria-label="159"></a>    ),</span>
+<span id="cb1-160"><a href="" aria-label="160"></a>    mainPanel(</span>
+<span id="cb1-161"><a href="" aria-label="161"></a>      width = 8,</span>
+<span id="cb1-162"><a href="" aria-label="162"></a>      plotOutput("betaPlot", height = "390px"),</span>
+<span id="cb1-163"><a href="" aria-label="163"></a>      htmlOutput("summaryText")</span>
+<span id="cb1-164"><a href="" aria-label="164"></a>    )</span>
+<span id="cb1-165"><a href="" aria-label="165"></a>  )</span>
+<span id="cb1-166"><a href="" aria-label="166"></a>)</span>
+<span id="cb1-167"><a href="" aria-label="167"></a></span>
+<span id="cb1-168"><a href="" aria-label="168"></a>server &lt;- function(input, output, session) {</span>
+<span id="cb1-169"><a href="" aria-label="169"></a>  # Draw random sample (starts with seed 425; redraws on button click or sample size change)</span>
+<span id="cb1-170"><a href="" aria-label="170"></a>  sample_stats &lt;- reactive({</span>
+<span id="cb1-171"><a href="" aria-label="171"></a>    if (input$redraw_btn == 0) {</span>
+<span id="cb1-172"><a href="" aria-label="172"></a>      set.seed(425)</span>
+<span id="cb1-173"><a href="" aria-label="173"></a>    }</span>
+<span id="cb1-174"><a href="" aria-label="174"></a>    n_obs &lt;- input$n_sample</span>
+<span id="cb1-175"><a href="" aria-label="175"></a>    sub_y &lt;- sample(y_2024, size = n_obs, replace = FALSE)</span>
+<span id="cb1-176"><a href="" aria-label="176"></a>    k_obs &lt;- sum(sub_y)</span>
+<span id="cb1-177"><a href="" aria-label="177"></a>    list(k = k_obs, n = n_obs, p_hat = k_obs / n_obs)</span>
+<span id="cb1-178"><a href="" aria-label="178"></a>  })</span>
+<span id="cb1-179"><a href="" aria-label="179"></a></span>
+<span id="cb1-180"><a href="" aria-label="180"></a>  prior_params &lt;- reactive({</span>
+<span id="cb1-181"><a href="" aria-label="181"></a>    if (input$prior_mode == "manual") {</span>
+<span id="cb1-182"><a href="" aria-label="182"></a>      req(input$alpha_in, input$beta_in)</span>
+<span id="cb1-183"><a href="" aria-label="183"></a>      c(a = input$alpha_in, b = input$beta_in)</span>
+<span id="cb1-184"><a href="" aria-label="184"></a>    } else {</span>
+<span id="cb1-185"><a href="" aria-label="185"></a>      req(input$hist_year, input$prior_strength)</span>
+<span id="cb1-186"><a href="" aria-label="186"></a>      p_hist &lt;- hist_summary$p_hist[hist_summary$year == as.numeric(input$hist_year)]</span>
+<span id="cb1-187"><a href="" aria-label="187"></a>      M &lt;- input$prior_strength</span>
+<span id="cb1-188"><a href="" aria-label="188"></a>      c(a = M * p_hist, b = M * (1 - p_hist))</span>
+<span id="cb1-189"><a href="" aria-label="189"></a>    }</span>
+<span id="cb1-190"><a href="" aria-label="190"></a>  })</span>
+<span id="cb1-191"><a href="" aria-label="191"></a></span>
+<span id="cb1-192"><a href="" aria-label="192"></a>  output$betaPlot &lt;- renderPlot({</span>
+<span id="cb1-193"><a href="" aria-label="193"></a>    p0 &lt;- prior_params()</span>
+<span id="cb1-194"><a href="" aria-label="194"></a>    a0 &lt;- p0["a"]</span>
+<span id="cb1-195"><a href="" aria-label="195"></a>    b0 &lt;- p0["b"]</span>
+<span id="cb1-196"><a href="" aria-label="196"></a></span>
+<span id="cb1-197"><a href="" aria-label="197"></a>    samp &lt;- sample_stats()</span>
+<span id="cb1-198"><a href="" aria-label="198"></a>    k_obs &lt;- samp$k</span>
+<span id="cb1-199"><a href="" aria-label="199"></a>    n_obs &lt;- samp$n</span>
+<span id="cb1-200"><a href="" aria-label="200"></a>    p_hat &lt;- samp$p_hat</span>
+<span id="cb1-201"><a href="" aria-label="201"></a></span>
+<span id="cb1-202"><a href="" aria-label="202"></a>    a_post &lt;- a0 + k_obs</span>
+<span id="cb1-203"><a href="" aria-label="203"></a>    b_post &lt;- b0 + (n_obs - k_obs)</span>
+<span id="cb1-204"><a href="" aria-label="204"></a></span>
+<span id="cb1-205"><a href="" aria-label="205"></a>    theta &lt;- seq(0.001, 0.999, length.out = 500)</span>
+<span id="cb1-206"><a href="" aria-label="206"></a>    d_prior &lt;- dbeta(theta, a0, b0)</span>
+<span id="cb1-207"><a href="" aria-label="207"></a>    d_post  &lt;- dbeta(theta, a_post, b_post)</span>
+<span id="cb1-208"><a href="" aria-label="208"></a></span>
+<span id="cb1-209"><a href="" aria-label="209"></a>    y_max &lt;- max(c(d_post, pmin(d_prior, max(d_post) * 1.5)), na.rm = TRUE) * 1.18</span>
+<span id="cb1-210"><a href="" aria-label="210"></a></span>
+<span id="cb1-211"><a href="" aria-label="211"></a>    par(mar = c(4.5, 4.5, 3.5, 1.5))</span>
+<span id="cb1-212"><a href="" aria-label="212"></a>    plot(theta, d_post, type = "n", ylim = c(0, y_max),</span>
+<span id="cb1-213"><a href="" aria-label="213"></a>         main = sprintf("Beta(%.2f, %.2f) Prior vs. Beta(%.2f, %.2f) Posterior (n = %d)",</span>
+<span id="cb1-214"><a href="" aria-label="214"></a>                        a0, b0, a_post, b_post, n_obs),</span>
+<span id="cb1-215"><a href="" aria-label="215"></a>         xlab = "Proportion Supporting Increased Environmental Spending (θ)",</span>
+<span id="cb1-216"><a href="" aria-label="216"></a>         ylab = "Density", cex.lab = 1.1, cex.main = 1.1)</span>
+<span id="cb1-217"><a href="" aria-label="217"></a>    grid(col = "#e9ecef", lty = "solid")</span>
+<span id="cb1-218"><a href="" aria-label="218"></a></span>
+<span id="cb1-219"><a href="" aria-label="219"></a>    # Prior curve</span>
+<span id="cb1-220"><a href="" aria-label="220"></a>    polygon(c(theta, rev(theta)), c(d_prior, rep(0, length(theta))),</span>
+<span id="cb1-221"><a href="" aria-label="221"></a>            col = adjustcolor("#6c757d", alpha.f = 0.25), border = NA)</span>
+<span id="cb1-222"><a href="" aria-label="222"></a>    lines(theta, d_prior, col = "#6c757d", lwd = 2.5)</span>
+<span id="cb1-223"><a href="" aria-label="223"></a></span>
+<span id="cb1-224"><a href="" aria-label="224"></a>    # Posterior curve</span>
+<span id="cb1-225"><a href="" aria-label="225"></a>    polygon(c(theta, rev(theta)), c(d_post, rep(0, length(theta))),</span>
+<span id="cb1-226"><a href="" aria-label="226"></a>            col = adjustcolor("#0d6efd", alpha.f = 0.25), border = NA)</span>
+<span id="cb1-227"><a href="" aria-label="227"></a>    lines(theta, d_post, col = "#0d6efd", lwd = 2.5)</span>
+<span id="cb1-228"><a href="" aria-label="228"></a></span>
+<span id="cb1-229"><a href="" aria-label="229"></a>    # Reference vertical lines: Full 2024 Truth &amp; Sample Proportion</span>
+<span id="cb1-230"><a href="" aria-label="230"></a>    abline(v = true_p, lty = 2, lwd = 2, col = "black")</span>
+<span id="cb1-231"><a href="" aria-label="231"></a>    abline(v = p_hat, lty = 3, lwd = 2.5, col = "#dc3545")</span>
+<span id="cb1-232"><a href="" aria-label="232"></a></span>
+<span id="cb1-233"><a href="" aria-label="233"></a>    legend("topright",</span>
+<span id="cb1-234"><a href="" aria-label="234"></a>           legend = c(</span>
+<span id="cb1-235"><a href="" aria-label="235"></a>             "Prior",</span>
+<span id="cb1-236"><a href="" aria-label="236"></a>             "Posterior",</span>
+<span id="cb1-237"><a href="" aria-label="237"></a>             sprintf("Full 2024 Truth (%.3f)", true_p),</span>
+<span id="cb1-238"><a href="" aria-label="238"></a>             sprintf("Sample Prop. k/n (%.3f)", p_hat)</span>
+<span id="cb1-239"><a href="" aria-label="239"></a>           ),</span>
+<span id="cb1-240"><a href="" aria-label="240"></a>           col = c("#6c757d", "#0d6efd", "black", "#dc3545"),</span>
+<span id="cb1-241"><a href="" aria-label="241"></a>           lty = c(1, 1, 2, 3),</span>
+<span id="cb1-242"><a href="" aria-label="242"></a>           lwd = c(2.5, 2.5, 2, 2.5),</span>
+<span id="cb1-243"><a href="" aria-label="243"></a>           bty = "n", cex = 0.95)</span>
+<span id="cb1-244"><a href="" aria-label="244"></a>  })</span>
+<span id="cb1-245"><a href="" aria-label="245"></a></span>
+<span id="cb1-246"><a href="" aria-label="246"></a>  output$summaryText &lt;- renderUI({</span>
+<span id="cb1-247"><a href="" aria-label="247"></a>    p0 &lt;- prior_params()</span>
+<span id="cb1-248"><a href="" aria-label="248"></a>    a0 &lt;- p0["a"]</span>
+<span id="cb1-249"><a href="" aria-label="249"></a>    b0 &lt;- p0["b"]</span>
+<span id="cb1-250"><a href="" aria-label="250"></a>    samp &lt;- sample_stats()</span>
+<span id="cb1-251"><a href="" aria-label="251"></a></span>
+<span id="cb1-252"><a href="" aria-label="252"></a>    a_post &lt;- a0 + samp$k</span>
+<span id="cb1-253"><a href="" aria-label="253"></a>    b_post &lt;- b0 + (samp$n - samp$k)</span>
+<span id="cb1-254"><a href="" aria-label="254"></a></span>
+<span id="cb1-255"><a href="" aria-label="255"></a>    prior_mean &lt;- a0 / (a0 + b0)</span>
+<span id="cb1-256"><a href="" aria-label="256"></a>    post_mean  &lt;- a_post / (a_post + b_post)</span>
+<span id="cb1-257"><a href="" aria-label="257"></a>    ci         &lt;- qbeta(c(0.025, 0.975), a_post, b_post)</span>
+<span id="cb1-258"><a href="" aria-label="258"></a>    prob_gt_50 &lt;- pbeta(0.5, a_post, b_post, lower.tail = FALSE)</span>
+<span id="cb1-259"><a href="" aria-label="259"></a></span>
+<span id="cb1-260"><a href="" aria-label="260"></a>    HTML(sprintf(</span>
+<span id="cb1-261"><a href="" aria-label="261"></a>      "&lt;div style='background-color: #f8f9fa; padding: 10px 12px; border-radius: 6px; border-left: 4px solid #0d6efd; font-size: 14.5px; line-height: 1.5;'&gt;</span>
+<span id="cb1-262"><a href="" aria-label="262"></a>        &lt;strong&gt;Prior Mean:&lt;/strong&gt; %.3f &amp;nbsp;|&amp;nbsp;</span>
+<span id="cb1-263"><a href="" aria-label="263"></a>        &lt;strong&gt;Sample Prop (k/n):&lt;/strong&gt; %.3f (%d/%d) &amp;nbsp;|&amp;nbsp;</span>
+<span id="cb1-264"><a href="" aria-label="264"></a>        &lt;strong&gt;Full 2024 Truth:&lt;/strong&gt; %.3f&lt;br&gt;</span>
+<span id="cb1-265"><a href="" aria-label="265"></a>        &lt;strong&gt;Posterior Mean:&lt;/strong&gt; %.3f &amp;nbsp;|&amp;nbsp; </span>
+<span id="cb1-266"><a href="" aria-label="266"></a>        &lt;strong&gt;95%% CI:&lt;/strong&gt; [%.3f, %.3f] &amp;nbsp;|&amp;nbsp; </span>
+<span id="cb1-267"><a href="" aria-label="267"></a>        &lt;strong&gt;P(p &amp;gt; 0.5 | y):&lt;/strong&gt; %.3f</span>
+<span id="cb1-268"><a href="" aria-label="268"></a>      &lt;/div&gt;",</span>
+<span id="cb1-269"><a href="" aria-label="269"></a>      prior_mean, samp$p_hat, samp$k, samp$n, true_p,</span>
+<span id="cb1-270"><a href="" aria-label="270"></a>      post_mean, ci[1], ci[2], prob_gt_50</span>
+<span id="cb1-271"><a href="" aria-label="271"></a>    ))</span>
+<span id="cb1-272"><a href="" aria-label="272"></a>  })</span>
+<span id="cb1-273"><a href="" aria-label="273"></a>}</span>
+<span id="cb1-274"><a href="" aria-label="274"></a></span>
+<span id="cb1-275"><a href="" aria-label="275"></a>shinyApp(ui = ui, server = server)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </section>
     </div>

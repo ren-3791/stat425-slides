@@ -28,35 +28,46 @@ gss_env <- gss_all %>%
   )) %>%
   filter(!is.na(y_env))
 
-# Full 2024 benchmark and fixed subsample (n = 50)
-data_2024 <- gss_env %>% filter(year == 2024)
-true_p <- mean(data_2024$y_env)
+# Full 2024 responses vector (lightweight binary vector for browser resampling)
+y_2024 <- as.integer(gss_env %>% filter(year == 2024) %>% pull(y_env))
+true_p <- mean(y_2024)
 
-set.seed(425)
-sub_2024 <- data_2024 %>% slice_sample(n = 50)
-k_obs <- sum(sub_2024$y_env)
-n_obs <- nrow(sub_2024)
-
-# Pre-summarize historical proportions by year (tiny table for browser)
+# Pre-summarize historical proportions by year
 hist_summary <- gss_env %>%
   filter(year < 2024) %>%
   group_by(year) %>%
   summarise(p_hist = mean(y_env), .groups = "drop") %>%
   arrange(desc(year))
 
-# Serialize small summary objects into R code string for the Shinylive chunk
+# Serialize objects into R code string for the Shinylive chunk
 app_data_code <- paste(
   sprintf("true_p <- %s", deparse(true_p)),
-  sprintf("k_obs <- %s", deparse(k_obs)),
-  sprintf("n_obs <- %s", deparse(n_obs)),
+  paste("y_2024 <-", paste(deparse(y_2024), collapse = "\n")),
   paste("hist_summary <-", paste(deparse(as.data.frame(hist_summary)), collapse = "\n")),
   sep = "\n"
 )
 ```
 
+## Background & Research Question
+
+- **Goal:** Evaluate how prior choices affect posterior inference for US environmental spending support.
+- **Data:** General Social Survey (GSS) `natenvir` item across historical waves vs. a 2024 random subsample.
+- **Model:** Conjugate Beta-Binomial updating.
+
+## Methodology: Beta-Binomial Conjugacy
+
+With prior $\theta \sim \text{Beta}(a_0, b_0)$ and $k$ successes in $n$ trials:
+
+$$\theta \mid y \sim \text{Beta}(a_0 + k,\; b_0 + n - k)$$
+
+- **Manual mode:** Directly set shape parameters $(a_0, b_0)$.
+- **Historical mode:** Center prior on a past GSS wave with effective sample size $M = a_0 + b_0$.
+
+## Interactive Prior Sensitivity Explorer
+
 ```{shinylive-r}
 #| standalone: true
-#| viewerHeight: 540
+#| viewerHeight: 560
 
 library(shiny)
 
@@ -73,8 +84,8 @@ ui <- fluidPage(
       ),
       conditionalPanel(
         condition = "input.prior_mode == 'manual'",
-        numericInput("alpha_in", "Prior Alpha (a):", value = 2, min = 0.1, step = 0.5),
-        numericInput("beta_in", "Prior Beta (b):", value = 2, min = 0.1, step = 0.5)
+        numericInput("alpha_in", "Prior Alpha (a):", value = 2, min = 0.01, step = 0.5),
+        numericInput("beta_in", "Prior Beta (b):", value = 2, min = 0.01, step = 0.5)
       ),
       conditionalPanel(
         condition = "input.prior_mode == 'hist'",
@@ -83,17 +94,33 @@ ui <- fluidPage(
                     selected = if (2022 %in% hist_summary$year) 2022 else hist_summary$year[1]),
         sliderInput("prior_strength", "Prior Effective Sample Size (a + b):",
                     min = 2, max = 100, value = 20, step = 2)
-      )
+      ),
+      hr(),
+      sliderInput("n_sample", "2024 Random Sample Size (n):",
+                  min = 10, max = min(500, length(y_2024)), value = 50, step = 10),
+      actionButton("redraw_btn", "Redraw Random Sample",
+                   class = "btn-primary btn-sm", style = "width: 100%;")
     ),
     mainPanel(
       width = 8,
-      plotOutput("betaPlot", height = "380px"),
+      plotOutput("betaPlot", height = "390px"),
       htmlOutput("summaryText")
     )
   )
 )
 
 server <- function(input, output, session) {
+  # Draw random sample (starts with seed 425; redraws on button click or sample size change)
+  sample_stats <- reactive({
+    if (input$redraw_btn == 0) {
+      set.seed(425)
+    }
+    n_obs <- input$n_sample
+    sub_y <- sample(y_2024, size = n_obs, replace = FALSE)
+    k_obs <- sum(sub_y)
+    list(k = k_obs, n = n_obs, p_hat = k_obs / n_obs)
+  })
+
   prior_params <- reactive({
     if (input$prior_mode == "manual") {
       req(input$alpha_in, input$beta_in)
@@ -111,55 +138,80 @@ server <- function(input, output, session) {
     a0 <- p0["a"]
     b0 <- p0["b"]
 
+    samp <- sample_stats()
+    k_obs <- samp$k
+    n_obs <- samp$n
+    p_hat <- samp$p_hat
+
     a_post <- a0 + k_obs
     b_post <- b0 + (n_obs - k_obs)
 
     theta <- seq(0.001, 0.999, length.out = 500)
     d_prior <- dbeta(theta, a0, b0)
     d_post  <- dbeta(theta, a_post, b_post)
-    y_max   <- max(c(d_prior, d_post), na.rm = TRUE) * 1.15
+
+    y_max <- max(c(d_post, pmin(d_prior, max(d_post) * 1.5)), na.rm = TRUE) * 1.18
 
     par(mar = c(4.5, 4.5, 3.5, 1.5))
     plot(theta, d_post, type = "n", ylim = c(0, y_max),
-         main = sprintf("Beta(%.1f, %.1f) Prior vs. Beta(%.1f, %.1f) Posterior (n = %d)",
+         main = sprintf("Beta(%.2f, %.2f) Prior vs. Beta(%.2f, %.2f) Posterior (n = %d)",
                         a0, b0, a_post, b_post, n_obs),
          xlab = "Proportion Supporting Increased Environmental Spending (θ)",
-         ylab = "Density", cex.lab = 1.1, cex.main = 1.15)
+         ylab = "Density", cex.lab = 1.1, cex.main = 1.1)
     grid(col = "#e9ecef", lty = "solid")
 
+    # Prior curve
     polygon(c(theta, rev(theta)), c(d_prior, rep(0, length(theta))),
             col = adjustcolor("#6c757d", alpha.f = 0.25), border = NA)
     lines(theta, d_prior, col = "#6c757d", lwd = 2.5)
 
+    # Posterior curve
     polygon(c(theta, rev(theta)), c(d_post, rep(0, length(theta))),
             col = adjustcolor("#0d6efd", alpha.f = 0.25), border = NA)
     lines(theta, d_post, col = "#0d6efd", lwd = 2.5)
 
+    # Reference vertical lines: Full 2024 Truth & Sample Proportion
     abline(v = true_p, lty = 2, lwd = 2, col = "black")
-    text(true_p, y_max * 0.94, labels = sprintf("Full 2024 Truth (%.3f)", true_p),
-         pos = if (true_p > 0.7) 2 else 4, font = 2)
+    abline(v = p_hat, lty = 3, lwd = 2.5, col = "#dc3545")
 
     legend("topright",
-           legend = c("Prior", "Posterior"),
-           col = c("#6c757d", "#0d6efd"),
-           lwd = 2.5, bty = "n", cex = 1.05)
+           legend = c(
+             "Prior",
+             "Posterior",
+             sprintf("Full 2024 Truth (%.3f)", true_p),
+             sprintf("Sample Prop. k/n (%.3f)", p_hat)
+           ),
+           col = c("#6c757d", "#0d6efd", "black", "#dc3545"),
+           lty = c(1, 1, 2, 3),
+           lwd = c(2.5, 2.5, 2, 2.5),
+           bty = "n", cex = 0.95)
   })
 
   output$summaryText <- renderUI({
     p0 <- prior_params()
-    a_post <- p0["a"] + k_obs
-    b_post <- p0["b"] + (n_obs - k_obs)
+    a0 <- p0["a"]
+    b0 <- p0["b"]
+    samp <- sample_stats()
 
-    post_mean <- a_post / (a_post + b_post)
-    ci <- qbeta(c(0.025, 0.975), a_post, b_post)
+    a_post <- a0 + samp$k
+    b_post <- b0 + (samp$n - samp$k)
+
+    prior_mean <- a0 / (a0 + b0)
+    post_mean  <- a_post / (a_post + b_post)
+    ci         <- qbeta(c(0.025, 0.975), a_post, b_post)
+    prob_gt_50 <- pbeta(0.5, a_post, b_post, lower.tail = FALSE)
 
     HTML(sprintf(
-      "<div style='background-color: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid #0d6efd; font-size: 16px;'>
+      "<div style='background-color: #f8f9fa; padding: 10px 12px; border-radius: 6px; border-left: 4px solid #0d6efd; font-size: 14.5px; line-height: 1.5;'>
+        <strong>Prior Mean:</strong> %.3f &nbsp;|&nbsp;
+        <strong>Sample Prop (k/n):</strong> %.3f (%d/%d) &nbsp;|&nbsp;
+        <strong>Full 2024 Truth:</strong> %.3f<br>
         <strong>Posterior Mean:</strong> %.3f &nbsp;|&nbsp; 
-        <strong>95%% Credible Interval:</strong> [%.3f, %.3f] &nbsp;|&nbsp; 
-        <strong>Full 2024 Proportion:</strong> %.3f
+        <strong>95%% CI:</strong> [%.3f, %.3f] &nbsp;|&nbsp; 
+        <strong>P(p &gt; 0.5 | y):</strong> %.3f
       </div>",
-      post_mean, ci[1], ci[2], true_p
+      prior_mean, samp$p_hat, samp$k, samp$n, true_p,
+      post_mean, ci[1], ci[2], prob_gt_50
     ))
   })
 }
